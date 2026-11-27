@@ -1,69 +1,212 @@
-import Image from "next/image";
+"use client";
 
-export default function Home() {
+import React, { useEffect, useState } from "react";
+import {
+  TvId,
+  TvRemote,
+  VintageTv,
+  WallPhone,
+} from "@/components/hardware/VintageHardware";
+import { OnboardingModal } from "@/components/modals/OnboardingModal";
+import { NowModal } from "@/components/channels/NowModal";
+import { ProjectsModal } from "@/components/channels/ProjectsModal";
+import { ResumeFaxModal } from "@/components/channels/ResumeFaxModal";
+import { ArcadeModal } from "@/components/channels/ArcadeModal";
+import { StudioStackModal } from "@/components/channels/StudioStackModal";
+import { AnsweringMachineModal } from "@/components/channels/AnsweringMachineModal";
+import { CorkboardModal } from "@/components/channels/CorkboardModal";
+import { SabjaOS } from "@/components/channels/SabjaOS";
+
+type ActiveRoom = TvId | "phone" | null;
+
+const TV_CYCLE: TvId[] = [
+  "gold",
+  "silver",
+  "orange",
+  "red",
+  "gray",
+  "brown",
+  "beige",
+];
+
+export default function HomePage() {
+  const [poweredOn, setPoweredOn] = useState(false);
+  const [showOnboarding, setShowOnboarding] = useState(true);
+  const [activeRoom, setActiveRoom] = useState<ActiveRoom>(null);
+  const [scale, setScale] = useState(1);
+
+  // Responsive scale so the 1060x700 TV wall fits cleanly without colliding with the right ribbon
+  useEffect(() => {
+    const updateScale = () => {
+      const vw = window.innerWidth;
+      const vh = window.innerHeight;
+      const sx = (vw - 96) / 1060;
+      const sy = (vh - 48) / 700;
+      setScale(Math.min(1, Math.max(0.32, Math.min(sx, sy))));
+    };
+    updateScale();
+    window.addEventListener("resize", updateScale);
+    return () => window.removeEventListener("resize", updateScale);
+  }, []);
+
+  const handleCycleChannel = () => {
+    if (!poweredOn) {
+      setPoweredOn(true);
+      return;
+    }
+    const next = TV_CYCLE[Math.floor(Math.random() * TV_CYCLE.length)];
+    setActiveRoom(next);
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert h-5 w-[100px]"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
+    <main className="relative h-screen w-full overflow-hidden bg-[#C6C7C9] flex items-center justify-center">
+      {/* Subtle studio vignette */}
+      <div className="pointer-events-none fixed inset-0 bg-[radial-gradient(circle_at_center,transparent_55%,rgba(0,0,0,0.14)_100%)]" />
+
+      {/* Responsive scaled TV-wall collage */}
+      <div
+        className="relative origin-center transition-transform duration-200"
+        style={{
+          width: 1060,
+          height: 700,
+          transform: `scale(${scale})`,
+        }}
+      >
+        {/* Top-left: Silver Portable TV perched on Gold TV */}
+        <div className="absolute left-[96px] top-[14px] z-20">
+          <VintageTv
+            id="silver"
+            poweredOn={poweredOn}
+            onSelect={(id) => setActiveRoom(id)}
+          />
+        </div>
+
+        {/* Middle-left: Gold Console TV (SabjaOS) */}
+        <div className="absolute left-[18px] top-[152px] z-10">
+          <VintageTv
+            id="gold"
+            poweredOn={poweredOn}
+            onSelect={(id) => setActiveRoom(id)}
+          />
+        </div>
+
+        {/* Top-middle: Orange Woodgrain TV (Projects) */}
+        <div className="absolute left-[402px] top-[72px] z-10">
+          <VintageTv
+            id="orange"
+            poweredOn={poweredOn}
+            onSelect={(id) => setActiveRoom(id)}
+          />
+        </div>
+
+        {/* Middle-right: Red Woodgrain Telefunken TV (Resume Fax) */}
+        <div className="absolute left-[402px] top-[236px] z-10">
+          <VintageTv
+            id="red"
+            poweredOn={poweredOn}
+            onSelect={(id) => setActiveRoom(id)}
+          />
+        </div>
+
+        {/* Bottom row: 3 wide TVs edge-to-edge */}
+        <div className="absolute left-[12px] top-[418px] z-10">
+          <VintageTv
+            id="gray"
+            poweredOn={poweredOn}
+            onSelect={(id) => setActiveRoom(id)}
+          />
+        </div>
+        <div className="absolute left-[298px] top-[418px] z-10">
+          <VintageTv
+            id="brown"
+            poweredOn={poweredOn}
+            onSelect={(id) => setActiveRoom(id)}
+          />
+        </div>
+        <div className="absolute left-[592px] top-[418px] z-10">
+          <VintageTv
+            id="beige"
+            poweredOn={poweredOn}
+            onSelect={(id) => setActiveRoom(id)}
+          />
+        </div>
+
+        {/* Right of TVs: Black Wall-Mounted Phone */}
+        <div className="absolute left-[694px] top-[122px] z-20">
+          <WallPhone onClick={() => setActiveRoom("phone")} />
+        </div>
+
+        {/* Far right: TV Remote */}
+        <div className="absolute left-[918px] top-[200px] z-20">
+          <TvRemote
+            poweredOn={poweredOn}
+            onTogglePower={() => setPoweredOn((p) => !p)}
+            onCycleChannel={handleCycleChannel}
+          />
+        </div>
+      </div>
+
+      {/* Right-edge vertical teal studio ribbon */}
+      <button
+        type="button"
+        onClick={() => {
+          setPoweredOn(true);
+          setActiveRoom("gold");
+        }}
+        className="fixed right-0 top-1/2 -translate-y-1/2 z-30 bg-[#5ABDB2] text-white px-2.5 py-4 shadow-md hover:bg-[#49A89D] transition-colors cursor-pointer flex flex-col items-center gap-2"
+      >
+        <span className="font-serif font-bold text-sm">S.</span>
+        <span className="font-mono text-[10px] tracking-widest [writing-mode:vertical-rl] rotate-180">
+          Sabja · KTM
+        </span>
+      </button>
+
+      {/* Bottom-right persistent Help (?) button */}
+      <button
+        type="button"
+        onClick={() => setShowOnboarding(true)}
+        aria-label="How to use this site"
+        title="How to use this site"
+        className="fixed bottom-5 right-5 z-30 w-11 h-11 rounded-full bg-[#1A1410] text-[#FAF3E3] border-2 border-[#D4AF5A] font-serif font-bold text-lg shadow-lg hover:scale-105 transition-transform cursor-pointer flex items-center justify-center"
+      >
+        ?
+      </button>
+
+      {/* Onboarding Modal */}
+      <OnboardingModal
+        open={showOnboarding}
+        onClose={() => setShowOnboarding(false)}
+      />
+
+      {/* Interactive Rooms */}
+      {activeRoom === "silver" && (
+        <NowModal onClose={() => setActiveRoom(null)} />
+      )}
+      {activeRoom === "orange" && (
+        <ProjectsModal onClose={() => setActiveRoom(null)} />
+      )}
+      {activeRoom === "red" && (
+        <ResumeFaxModal onClose={() => setActiveRoom(null)} />
+      )}
+      {activeRoom === "gray" && (
+        <ArcadeModal onClose={() => setActiveRoom(null)} />
+      )}
+      {activeRoom === "brown" && (
+        <StudioStackModal onClose={() => setActiveRoom(null)} />
+      )}
+      {activeRoom === "beige" && (
+        <AnsweringMachineModal onClose={() => setActiveRoom(null)} />
+      )}
+      {activeRoom === "phone" && (
+        <CorkboardModal onClose={() => setActiveRoom(null)} />
+      )}
+      {activeRoom === "gold" && (
+        <SabjaOS
+          onExit={() => setActiveRoom(null)}
+          onOpenArcade={() => setActiveRoom("gray")}
+          onOpenHelp={() => setShowOnboarding(true)}
         />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the{" "}
-            <code className="rounded bg-black/[.06] px-1.5 py-0.5 font-mono text-[0.9em] dark:bg-white/[.08]">
-              page.tsx
-            </code>{" "}
-            file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
-          </p>
-        </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert h-[14px] w-4"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={14}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      )}
+    </main>
   );
 }
